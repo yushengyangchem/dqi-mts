@@ -1,0 +1,539 @@
+\newcommand{\DoNotLoadEpstopdf}{} % All plots are drawn directly by TikZ.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.04in,top=0.95in,bottom=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,microtype}
+\usepackage{tikz}
+\usetikzlibrary{plotmarks}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\definecolor{link}{HTML}{145376}
+\usepackage[colorlinks=true,allcolors=link,bookmarksnumbered=true]{hyperref}
+\usepackage{orcidlink}
+\hypersetup{pdftitle={DQI-Inspired Polynomial Filters for Molecular Trial States},
+ pdfauthor={Yusheng Yang, Xuhong Song},
+ pdfsubject={Quantum chemistry, phase interference and spin symmetry}}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\braket}[2]{\langle #1\mid #2\rangle}
+\newcommand{\Ftwo}{\mathbb F_2}
+\newcommand{\Eh}{E_{\mathrm h}}
+\newcommand{\mh}{\mathrm{m}E_{\mathrm h}}
+\newcommand{\four}{\mathrm{H}_4}
+\newcommand{\six}{\mathrm{H}_6}
+\newcommand{\water}{\mathrm{H}_2\mathrm{O}}
+\newcommand{\dfit}{\mathsf D}
+\newcommand{\hfit}{\mathsf H}
+\newcommand{\dz}{\mathsf D_Z}
+\newcommand{\hz}{\mathsf H_Z}
+\newcommand{\setL}{\mathcal L}
+\newcommand{\setX}{\mathcal X}
+\newtheorem{proposition}{Proposition}
+\input{data}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\parindent}{1.3em}
+\setlength{\textfloatsep}{14pt}
+\setlength{\intextsep}{13pt}
+\setlength{\abovecaptionskip}{6pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+
+\title{\vspace{-1.5cm}\bfseries
+  DQI-Inspired Polynomial Filters for\\
+  Molecular Trial States}
+\author{%
+  Yusheng Yang\,\orcidlink{0000-0002-3584-4954}%
+  \thanks{\href{mailto:yushengyangchem@gmail.com}{yushengyangchem@gmail.com}},
+  Xuhong Song\thanks{\href{mailto:songxuhong93@qq.com}{songxuhong93@qq.com}}\\
+  \small Arclight Quantum Computing Inc., Beijing, China%
+}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+\begin{abstract}\noindent
+We construct molecular trial states by weighting basis states with a
+polynomial of their diagonal energies. At fixed label probabilities,
+we bound the energy gain obtainable by changing relative signs with
+Pauli $Z$ gates. For a degree-four diagonal fit in a Clifford basis,
+the bound certifies an energy below the lowest allowed diagonal entry
+at 35 of 39 geometries of $\mathrm{H}_4$, $\mathrm{H}_6$ and
+$\mathrm{H}_2\mathrm{O}$. A conditional expectation algorithm finds
+such signs at all 39. When we optimize the full energy, selecting
+determinants lowers the mean error, while rotating the selected basis
+gives no further mean improvement. We simulate two ways to prepare
+the resulting degree-four $\mathrm{H}_4$ states. Decoded quantum
+interferometry (DQI) with postselection costs 65.7 CNOTs per copy on
+average. Grouping coefficients classically before loading costs 13.
+\end{abstract}
+
+\section{Introduction}
+Decoded quantum interferometry (DQI) encodes a classical objective in
+polynomial amplitudes \cite{dqi,weighted}. In the commuting case of
+Hamiltonian DQI, Clifford diagonalization gives label probabilities
+proportional to squared polynomial values \cite[Sec.~5.1 and App.~B]{hdqi}.
+This suggests weighting molecular basis states by a polynomial of
+their diagonal energies and keeping the labels in superposition.
+
+At fixed label probabilities, relative signs control the off-diagonal
+energy. We bound the energy gain from Pauli $Z$ gates relative to the
+lowest allowed diagonal entry. We then compare the gate costs of DQI
+and direct loading of grouped coefficients for the same trial state.
+
+Stabilizer approximations to molecular ground states select generators
+from the Pauli terms of the Hamiltonian~\cite{li2022,wang2023}.
+We combine orthogonal stabilizer states from a fixed Clifford basis
+with polynomial weights and adjustable signs.
+
+Related work uses DQI in self-consistent-field optimization
+\cite{ralli2025}, searches over Clifford circuits \cite{cafqa} or
+diagonalizes in selected stabilizer subspaces \cite{filip2026}.
+We optimize the full molecular energy classically along three bond
+stretches and simulate preparation only for $\four$.
+
+\section{Polynomial amplitudes and Pauli signs}
+Let $H$ be a real molecular Hamiltonian on $n$ occupation qubits.
+A real Clifford circuit $C$ jointly diagonalizes a commuting set of
+Pauli terms \cite{yen2020,berg2020}. Write
+\begin{equation}
+ A=C^\dagger H C=D+V,\qquad
+ D_{xx}=d_x=c_0+\sum_a c_a(-1)^{v_a\cdot x},\qquad V_{xx}=0 .
+ \label{eq:split}
+\end{equation}
+The diagonal matrix $D$ includes every term that becomes a product of
+$Z$ and identity under conjugation. Here $c_0$ multiplies the identity,
+$c_a$ is the signed coefficient of $Z^{v_a}$, and the dot product
+is over $\Ftwo$.
+
+Choose labels $\setL$ such that each $C\ket{x}$ with $x\in\setL$
+lies in the desired sector. We henceforth restrict $A,D,V$ to these
+labels. A real polynomial $P$ of degree at most $\ell$ and a mask
+$s\in\Ftwo^n$ give the state
+\begin{equation}
+ \ket{\psi(P,s)}=C\sum_{x\in\setL}(-1)^{s\cdot x}f_x\ket{x},
+ \qquad f_x=\frac{P(d_x)}{\sqrt{\sum_{y\in\setL}P(d_y)^2}} .
+ \label{eq:state}
+\end{equation}
+We require a nonzero denominator. The mask $Z^s=\prod_i Z_i^{s_i}$
+preserves the label probabilities $f_x^2$. Occupation probabilities
+after $C$ can change.
+
+Let $u$ be uniform on $\setL$. Normalizing $P(D)u$ gives $f$, so
+the allowed $f$ are precisely the real unit vectors in a Krylov
+space \cite{cortes2022}. With $Q_\ell$ an orthonormal basis matrix
+for that space, the variational problem at fixed $s$ is
+\begin{equation}
+ \mathcal K_\ell(D,u)=\operatorname{span}\{u,Du,\ldots,D^\ell u\},
+ \qquad
+ \min_P\langle H\rangle_{P,s}
+ =\lambda_{\min}(Q_\ell^\dagger Z^s A Z^s Q_\ell).
+ \label{eq:krylov}
+\end{equation}
+The projected matrix has dimension at most $\ell+1$, but forming it
+requires the off-diagonal couplings on $\setL$.
+
+We compare two fits, each with and without a mask. The diagonal fit
+$\dfit$ minimizes $\langle D\rangle$ and sets $s=0$. Its masked version $\dz$
+keeps $P$ fixed and minimizes the full energy over $s$. The full
+energy fit $\hfit$ solves Eq.~\eqref{eq:krylov} at $s=0$, while $\hz$
+refits $P$ for each mask and takes the lowest energy. Comparing
+$\dfit$ with $\dz$ isolates the effect of signs at fixed probabilities.
+
+\section{Energy bounds for Pauli sign masks}
+Fix $f$ and let $d_*=\min_{x\in\setL}d_x$. Spreading probability over
+the labels costs $\delta=\sum_x f_x^2(d_x-d_*)\geq0$ in diagonal
+energy. For an ordered pair $(x,y)$ the product of the mask signs
+depends only on $g=x\oplus y$. Grouping pairs gives
+\begin{equation}
+ b_g=\sum_{\substack{x,y\in\setL\\x\oplus y=g}} f_x f_y V_{xy},
+ \qquad E(s)-d_*=\delta+\sum_{g\ne0}b_g(-1)^{s\cdot g},
+ \label{eq:cross}
+\end{equation}
+where $E(s)=\langle H\rangle_{P,s}$. Couplings in a group can cancel
+before the mask is chosen.
+
+\begin{proposition}\label{prop:phase}
+For fixed normalized real $f$, put $B_\infty=\max_{g\ne0}|b_g|$ and
+$B_1=\sum_{g\ne0}|b_g|$. Over all Pauli $Z$ masks,
+\begin{equation}
+ \delta-B_1\ \leq\ \min_{s\in\Ftwo^n} E(s)-d_*
+ \ \leq\ \delta-B_\infty .
+ \label{eq:phasebound}
+\end{equation}
+Thus $B_\infty>\delta$ guarantees a strict gain over $d_*$, while
+$B_1\leq\delta$ rules one out.
+\end{proposition}
+\begin{proof}
+The lower bound follows term by term. If all $b_g$ vanish, both
+bounds are equalities. Otherwise choose $g_*$ maximizing $|b_g|$ and
+average uniformly over masks satisfying
+$(-1)^{s\cdot g_*}=-\operatorname{sign}(b_{g_*})$. Every other
+nonzero $g$ is linearly independent of $g_*$ over $\Ftwo$, so its
+sign remains balanced. The conditional mean of $E(s)-d_*$ is
+$\delta-B_\infty$.
+
+To attain at most this mean, solve the constraint for one mask bit
+and substitute it into Eq.~\eqref{eq:cross}. Assign each free bit
+in turn, keeping the value with the smaller conditional mean.
+Only terms with all their bits assigned contribute to that mean.
+The two choices average to the previous mean, so the energy bound
+cannot increase. Finally recover the eliminated bit.
+\end{proof}
+
+This conditional expectation algorithm takes $O(nG)$ parity evaluations
+for $G$ nonzero groups after one pass over the nonzero couplings.
+It can beat $d_*$ without finding the optimal mask. The reference
+$d_*$ can differ from both $E(0)$ and the Hartree--Fock energy.
+
+\section{Molecular tests}
+\subsection{Orbitals and determinant sets}
+We use PySCF \cite{pyscf} with STO-3G for equally spaced linear
+$\four$ and $\six$ and for symmetric stretching of $\water$ at
+$104.5^\circ$. The nearest-neighbor or O--H distance $R$ runs from
+$0.9$ to $2.1$~\AA\ in $0.1$~\AA\ steps. We include all orbitals
+on the chains and freeze the oxygen $1s$ orbital in water. We continue
+the restricted Hartree--Fock (RHF) density in $0.05$~\AA\ steps and
+fix each orbital's sign by making its first largest-magnitude
+coefficient positive.
+
+Let $\setX$ contain the determinants with the target electron count,
+equal spin populations and totally symmetric spatial irrep.
+In the Jordan--Wigner encoding,
+$w$ flips both spin occupations of the highest occupied and lowest
+unoccupied RHF orbitals. We retain pairs on
+$\mathcal S=\{x\in\setX:x\oplus w\in\setX\}$. With $p$ the occupied
+frontier orbital's $\beta$ bit, a Hadamard on $p$ followed by three
+CNOTs from $p$ to the other bits of $w$ gives
+\begin{equation}
+ C\ket{x\oplus t e_p}=\frac{\ket{x}+(-1)^t\ket{x\oplus w}}{\sqrt{2}},
+ \qquad x\in\mathcal S,\quad x_p=0,\quad t\in\{0,1\},
+ \label{eq:pair}
+\end{equation}
+where $e_p$ is the unit vector at $p$. Keeping both columns for every
+pair preserves the span of $\mathcal S$.
+
+To isolate the effect of selection, we fit in the determinant basis
+($C=I$) on both $\setX$ and $\mathcal S$. To isolate the rotation,
+we compare the matched determinants on $\mathcal S$ with the Clifford
+columns in Eq.~\eqref{eq:pair}. Selection reduces 20 determinants to
+8 for $\four$ and 200 to 72 for $\six$. In water, the selected set
+contains 16, 24 or 20 of the 65 determinants as the frontier orbital
+symmetries change.
+Our two-determinant reference minimizes energy in the span of RHF and
+its frontier double excitation. Exact diagonalization (ED) on
+$\mathcal S$ allows independent coefficients on the whole selected set.
+
+Full active-space diagonalization gives the nondegenerate singlet
+ground state $\ket{\Psi_0}$ and energy $E_0$. We report the error
+$\Delta E=\langle H\rangle-E_0$ in millihartree ($\mh$) and the
+fidelity $F=|\braket{\Psi_0}{\psi}|^2$. The ground vector enters
+only the diagnostics. We weight the 39 geometries equally and count
+improvements exceeding $10^{-8}\,\Eh$ in energy or $10^{-8}$ in fidelity.
+
+We rescale $D$ to $[0,1]$ and orthogonalize each Krylov vector twice.
+We enumerate distinct mask actions on $\setL$ up to a global sign.
+The selected supports of $\four$, $\six$ and $\water$ give 8, 128
+and 64 such actions, respectively. Both label and mask counts can
+grow exponentially. Degree four is the highest degree that constrains
+$P$ at distinct energies in every scan, since the $\four$ Clifford
+diagonal has only six distinct values.
+
+\subsection{Energy gains at fixed probabilities}
+For the degree-four Clifford diagonal fit, only two unmasked states
+lie below $d_*$. Proposition~\ref{prop:phase} certifies a gain at
+35 geometries (Table~\ref{tab:degree}). The masks found by conditional
+expectation give $E<d_*$ at all 39, including the four unresolved
+water geometries from $1.5$ to $1.8$~\AA. They match the exhaustive
+$\dz$ optimum at 15 points with a mean excess of $2.31\,\mh$ over
+all 39.
+
+\begin{table}[htbp]
+\centering
+\caption{Clifford filters over 39 geometries. For fixed $\dfit$
+amplitudes, we compare Eq.~\eqref{eq:phasebound} with exhaustive mask
+search. We classify threshold ties within $10^{-8}\,\Eh$ as open.
+Errors are in $\mh$.}
+\label{tab:degree}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccccrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Gain over $d_*$ with $\dz$}
+ & \multicolumn{1}{c}{$\dz$} & \multicolumn{2}{c}{$\hz$}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-6}\cmidrule(lr){7-8}
+$\ell$ & Guaranteed & Excluded & Open & Observed & Mean $\Delta E$ & Mean $\Delta E$ & Mean $F$\\
+\midrule
+\DegreeRows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For $\six$ at $1.5$~\AA, the diagonal penalty is $41.9\,\mh$.
+With $B_\infty=102.9\,\mh$ and $B_1=159.2\,\mh$, the predicted
+gain lies between 61.0 and $117.4\,\mh$. Three $Z$ gates change
+$\langle V\rangle$ from $+102.7$ to $-140.2\,\mh$, giving a gain
+of $98.3\,\mh$ over $d_*$ without changing any label probability.
+
+\begin{samepage}
+A sharper diagonal fit can remove useful interference. At degree five
+the $\four$ fit isolates the unique lowest label, so all $b_g$ vanish.
+In water at $1.5$~\AA, increasing the degree
+from four to five reduces $\delta$ from 38.2 to $14.1\,\mh$, but
+$B_1$ falls from 90.3 to $11.3\,\mh$, ruling out a gain. Refitting
+with the full energy ($\hz$) preserves the previous polynomial as a
+candidate, so the optimal energy cannot increase. Fidelity still
+falls at 20 geometries in this step.\par
+\end{samepage}
+
+\subsection{Effects of determinant selection, signs and basis rotation}
+At degree four, restricting the unrotated $\hz$ fit to $\mathcal S$
+lowers the energy at all 39 geometries and raises fidelity at 29
+(Table~\ref{tab:aggregate}). The two polynomial families need not be
+nested. To recover a state on $\mathcal S$, a polynomial on $\setX$
+must also vanish at every excluded energy.
+
+\begin{table}[htbp]
+\centering
+\caption{Degree-four fits and references. Means cover all 39 geometries.
+$p_0$ is the singlet probability. The last columns count improvements
+over RHF in energy and fidelity separately.}
+\label{tab:aggregate}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcrrrcc@{}}
+\toprule
+ & & \multicolumn{3}{c}{Mean} & \multicolumn{2}{c}{Better than RHF}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Basis or reference & Fit & $\Delta E$ ($\mh$) & $F$ & $p_0$ & Energy & Fidelity\\
+\midrule
+\SummaryRows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{\input{figure}}
+\caption{Fidelity and energy error along each stretch. Matched and
+Clifford use degree-four $\hz$ on $\mathcal S$. Vertical lines mark
+changes in the frontier orbital symmetries of water.}
+\label{fig:scan}
+\end{figure}
+
+In the Clifford basis, optimizing signs alone ($\dz$) lowers the mean
+error from 477.9 to $203.3\,\mh$. This reduction of $274.6\,\mh$
+exceeds the $74.4\,\mh$ gained by refitting $P$ alone to the full
+energy ($\hfit$). Joint optimization ($\hz$) lowers the mean error
+to $97.5\,\mh$.
+
+Rotating the matched basis raises the mean $\hz$ error from 96.3 to
+$97.5\,\mh$. Fidelity improves at 32 geometries, but losses in water
+lower the mean from 0.728 to 0.719 (Fig.~\ref{fig:scan}). Relative to
+two determinants, Clifford $\hz$ lowers energy at 34 geometries
+and raises fidelity at 28.
+
+\paragraph{Spin of the energy minimizer.}
+The selected span contains the RHF singlet at every geometry.
+At 34 geometries it is not invariant under $\hat S^2$. In all 34
+cases, unconstrained ED on $\mathcal S$ mixes spin sectors and
+lowers the energy below that of any singlet in the selected span.
+The mean singlet weight over all 39 geometries is 0.861.
+
+For a singlet ground state, $F\leq p_0=\|\Pi_{S=0}\psi\|^2$. In water
+at $1.5$~\AA, Clifford $\hz$ lowers the RHF energy by $16.0\,\mh$
+yet reduces fidelity from 0.808 to 0.379. The energy minimizer has
+$p_0=0.465$, although the same family can reach $p_0=0.999986$.
+
+\pagebreak[3]
+\paragraph{Singlet representability.}
+The allowed columns of $C$ give an isometry $W_s=C_{\setL}Z^s Q_\ell$.
+The least nonsinglet weight over all polynomials and masks is
+\[
+ \min_{s,\,\|v\|=1}\|(I-\Pi_{S=0})W_s v\|^2
+ =\min_s\sigma_{\min}^2\big((I-\Pi_{S=0})W_s\big).
+\]
+We use the full-sector projector and a $10^{-10}$ singular-value cutoff.
+At degree four, the matched and Clifford families admit singlets at all
+13 $\four$ geometries and at 13 and 7 water geometries, respectively.
+On $\six$, the smallest singular values are 0.00812 and 0.0177, ruling
+out exact singlets. Across the 13 geometries the minimum nonsinglet
+weight ranges from $6.60\times10^{-5}$ to $4.10\times10^{-4}$ for matched
+determinants and from $3.12\times10^{-4}$ to $2.08\times10^{-3}$ for Clifford states.
+
+\section{Two preparations of the same trial state}\label{sec:circuit}
+For $\four$, the affine map $L(u)=60\oplus(105u_1)\oplus(153u_2)
+\oplus(2u_3)$ indexes the eight labels by $u\in\Ftwo^3$. The low
+four bits encode $\beta$ and the high four encode $\alpha$. Each
+block lists occupied then virtual RHF orbitals from low to high bits,
+increasing in energy within each group. With $\chi_j=(-1)^{u_j}$,
+\begin{equation}
+ d_{L(u)}=c_0+c_1\chi_1+c_2\chi_2+c_3\chi_1\chi_2+c_4\chi_3 .
+ \label{eq:h4diag}
+\end{equation}
+We expand the fitted Clifford $\hz$ polynomial in four independent signs,
+\begin{equation}
+ P\left(c_0+\sum_{j=1}^4 c_j z_j\right)
+ =\sum_{y\in\Ftwo^4}a_y\prod_{j=1}^4 z_j^{y_j},\qquad z_j^2=1 .
+ \label{eq:pilot}
+\end{equation}
+Substituting $(\chi_1,\chi_2,\chi_1\chi_2,\chi_3)$ for the signs
+maps two indices $y$ to each parity $k$. Define
+\begin{equation}
+ k(y)=\mathsf M y=(y_1\oplus y_3,y_2\oplus y_3,y_4),\qquad
+ \tilde a_k=\sum_{y:\,\mathsf M y=k}a_y .
+ \label{eq:grouped}
+\end{equation}
+The grouped coefficients satisfy $\sum_k\tilde a_k(-1)^{u\cdot k}=P(d_{L(u)})$.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{\input{circuit}}
+\caption{Postselected $\four$ circuit for degrees two through four.
+The bottom wire groups five data qubits. At degree one a Toffoli
+replaces the $\bra{+}$ projection.}
+\label{fig:dqi}
+\end{figure}
+
+\paragraph{Reversible decoding and postselection.}
+In DQI, $U_a$ loads $a/\|a\|_2$ on four work qubits and CNOTs
+accumulate the syndrome $k=\mathsf M y$ on three data qubits
+\cite{dqi,weighted}. In $(y_1,y_2,y_3,y_4)$ order,
+$\ker\mathsf M=\{0000,1110\}$ has minimum distance $d_{\min}=3$.
+In Eq.~\eqref{eq:pilot}, $a_y\ne0$ implies that $y$ has weight at most $\ell$.
+Two such strings differ in at most $2\ell$ bits, so $k$ determines
+$y$ uniquely when $2\ell<d_{\min}$.
+
+We clear $y_1,y_2,y_4$ using $k$ and $y_3$. At $\ell=1$, a Toffoli
+erases $y_3=k_1k_2$ reversibly, giving $p_{\rm acc}=1$. At degrees
+two through four, $0010$ and $1100$ both have nonzero coefficients
+at every geometry and share $k=110$. Thus $k$ alone cannot identify
+the input for reversible erasure. Projecting $y_3$ onto $\ket{+}$
+coherently sums each pair with a factor $1/\sqrt{2}$ (Fig.~\ref{fig:dqi}), so
+$p_{\rm acc}=\|\tilde a\|_2^2/(2\|a\|_2^2)$.
+
+\paragraph{Direct grouping.}
+We sum the pairs classically and load $\tilde a/\|\tilde a\|_2$ on
+three data qubits. Both circuits finish with three Hadamards, $L$,
+$Z^s$ and $C$. Grouping prepares the same state deterministically
+on eight qubits, while DQI uses twelve.
+
+\begin{table}[htbp]
+\centering
+\caption{Ideal $\four$ preparations by degree. We divide preparation
+CNOTs by $p_{\rm acc}$ or $p_{\rm acc}F$ before averaging over 13
+geometries. $F$ is conditional on acceptance.}
+\label{tab:circuit}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Probabilities} & \multicolumn{3}{c}{Mean CNOT count}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Circuit & $p_{\rm acc}$ & $F$ & $p_{\rm acc}F$ & Per attempt & Per copy & Per $E_0$ outcome\\
+\midrule
+\CircuitRows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Gate counts.}
+Both preparations match all 52 targets within $10^{-10}$ in squared
+overlap. We use the generic dense loader \texttt{prepare\_state} in
+Qiskit 2.6.2 with all-to-all connectivity at optimization level zero. Degrees one
+through four have 5, 11, 15 and 16 nonzero $a_y$, yet loading always
+costs 11 CNOTs for DQI and 4 for grouping. Accumulating $k$ and
+clearing three bits cost 5 CNOTs each. The maps $L$ and $C$ cost
+6 and 3, respectively. The degree-one Toffoli adds 6. DQI 1 uses
+25 CNOTs excluding $U_a$, versus 13 in total for Grouped 4
+(Table~\ref{tab:circuit}). For two determinants, one $R_y$ sets the
+amplitudes on qubit $p$, which controls three CNOTs.
+
+Independent retries raise the degree-four DQI cost from 30 CNOTs
+per attempt to 65.7 per copy. An ideal energy measurement gives
+$E_0$ with probability $p_{\rm acc}F$ per attempt \cite{bauer2020}.
+At every geometry DQI 4 improves $F$ over DQI 1 but lowers
+$p_{\rm acc}F$. Two determinants cost the fewest preparation CNOTs
+per ground-energy outcome. We do not simulate phase estimation.
+
+\section{Gate complexity of DQI and direct grouping}\label{sec:prep-cost}
+Suppose $\setL$ is affine with $2^q$ labels and the diagonal has
+$t$ nonconstant parity terms in its $q$ binary coordinates.
+Let $\rho$ be the binary rank of
+the corresponding $q\times t$ matrix $\mathsf M$. Since $z_j^2=1$,
+each monomial contains at most $\ell$ distinct signs after reduction.
+The number $K$ of nonzero grouped amplitudes is bounded by both the
+number of parity images and the number of possible subsets,
+\begin{equation}
+ K\leq\min\{2^\rho,S_\ell(t)\},\qquad
+ S_\ell(t)=\sum_{j=0}^{\min(\ell,t)}\binom{t}{j}.
+ \label{eq:grouped-size}
+\end{equation}
+At fixed $\ell$, expanding the polynomial takes $O((t+1)^\ell)$
+arithmetic operations. Given the grouped list, sparse loading on
+$q\geq 2$ qubits takes $O(qK/\log q+q)$ single-qubit gates and
+CNOTs with two ancillas \cite{mao2024}. Thus direct grouping already
+has a polynomial gate bound for polynomially many parity terms and
+fixed degree, assuming the fitted coefficients are available.
+
+With independent retries, DQI saves gates per copy precisely when
+$G_{\rm DQI}/p_{\rm acc}<G_{\rm grp}$, where each $G$ counts gates
+per attempt. At fixed degree, DQI could still reduce the polynomial
+exponent. A superpolynomial gate advantage over explicit grouping
+would require $\ell$ to grow enough for $K$ to become superpolynomial.
+Even then, structured grouped amplitudes may admit a short circuit.
+
+One promising regime for DQI combines efficient loading by $U_a$
+with efficient reversible decoding. If the minimum distance of
+$\ker\mathsf M$ exceeds $2\ell$, decoding is unique, but finding the
+preimage may still be costly \cite{dqi}.
+
+Postselection can be expensive outside this regime. Consider
+extending Fig.~\ref{fig:dqi} by retaining
+$t-\rho$ work bits that together with $k$ specify $y$. Projecting
+each onto $\ket{+}$ gives
+\begin{equation}
+ p_{\rm acc}=\frac{\sum_k|\tilde a_k|^2}{2^{t-\rho}\sum_y|a_y|^2}
+ \leq\frac{S_\ell(t)}{2^{t-\rho}} .
+ \label{eq:projection-cost}
+\end{equation}
+Cauchy--Schwarz gives the inequality since each group has at most
+$S_\ell(t)$ nonzero terms. At fixed degree, if $t-\rho$ grows linearly
+in $t$, this projection requires exponentially many attempts on
+average. The bound applies only to this projection. Reversible erasure
+at degree one on $\four$ illustrates how to avoid it.
+
+The 72 selected $\six$ labels cannot form an affine space, and the
+water support changes with geometry. A comparison at larger sizes
+must account for encoding the physical labels and for the degree
+needed at fixed accuracy. A gate advantage for DQI remains open.
+
+\section{Conclusion}
+A single group of off-diagonal couplings can certify an energy gain
+from Pauli signs alone. In these three minimal-basis scans, determinant
+selection and sign optimization account for the main improvements.
+The frontier rotation gives no additional mean gain. On $\four$,
+classical grouping preserves the fitted state and removes the cost
+of postselection.
+
+\paragraph{Code and data.}
+The scripts, per-geometry results and reproduction instructions are
+available in the repository at
+\url{https://github.com/yushengyangchem/dqi-mts}. The arXiv source
+contains the manuscript source files.
+
+\paragraph{Acknowledgements.}
+The authors acknowledge the use of artificial intelligence tools for
+manuscript editing and assistance with research code.
+
+\clearpage
+\begingroup
+\renewcommand{\bibfont}{\raggedright}
+\interlinepenalty=10000
+\setlength{\bibsep}{4pt plus 0.5pt minus 0.5pt}
+\urlstyle{same}
+\newcommand{\doi}[1]{\mbox{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}}
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\endgroup
+\end{document}

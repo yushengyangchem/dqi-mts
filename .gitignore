@@ -1,0 +1,6 @@
+.direnv
+
+/.build/
+__pycache__/
+
+output
